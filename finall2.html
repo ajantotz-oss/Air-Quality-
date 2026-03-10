@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atmosphere Condition Monitor</title>
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+background:#eef2f7;
+text-align:center;
+padding:30px;
+}
+
+h1{
+color:#333;
+}
+
+input{
+padding:10px;
+width:70%;
+max-width:300px;
+border-radius:6px;
+border:1px solid #ccc;
+font-size:16px;
+}
+
+button{
+padding:10px 15px;
+border:none;
+background:#2b7cff;
+color:white;
+border-radius:6px;
+font-size:16px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1a5fd1;
+}
+
+.card{
+margin-top:25px;
+padding:20px;
+background:white;
+border-radius:12px;
+box-shadow:0 5px 12px rgba(0,0,0,0.1);
+max-width:500px;
+margin-left:auto;
+margin-right:auto;
+text-align:left;
+}
+
+.legend{
+margin-top:25px;
+padding:20px;
+background:white;
+border-radius:10px;
+max-width:500px;
+margin-left:auto;
+margin-right:auto;
+text-align:left;
+box-shadow:0 5px 12px rgba(0,0,0,0.1);
+}
+
+.good{color:green;}
+.moderate{color:orange;}
+.unhealthy{color:red;}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Atmosphere Condition Monitor</h1>
+<p>Search a city to check air quality and learn how to reduce pollution</p>
+
+<input id="city" placeholder="Enter city name">
+<button onclick="getAir()">Search</button>
+
+<div id="result" class="card">
+Enter a city to view air quality data.
+</div>
+
+
+<div class="legend">
+
+<h3>PM2.5 Legend</h3>
+
+<p><b>What is PM2.5?</b></p>
+
+<p>
+PM2.5 stands for <b>Particulate Matter 2.5</b>. These are extremely small
+air pollution particles that are <b>2.5 micrometers or smaller</b>.
+Because they are very tiny, they can enter the lungs and even the
+bloodstream when inhaled, which may lead to respiratory and heart
+problems when pollution levels are high.
+</p>
+
+<p><span class="good"><b>0 – 12 (Good)</b></span><br>
+Air quality is clean and safe for everyone.</p>
+
+<p><span class="moderate"><b>13 – 35 (Moderate)</b></span><br>
+Air quality is acceptable, but sensitive individuals may experience mild effects.</p>
+
+<p><span class="unhealthy"><b>36 – 55 (Unhealthy for Sensitive Groups)</b></span><br>
+Children, elderly individuals, and people with respiratory diseases may experience health problems.</p>
+
+<p><span class="unhealthy"><b>56+ (Unhealthy)</b></span><br>
+Air pollution may affect everyone and prolonged exposure may cause serious health effects.</p>
+
+</div>
+
+
+<script>
+
+async function getAir(){
+
+let city = document.getElementById("city").value;
+
+if(city===""){
+document.getElementById("result").innerHTML="Please enter a city.";
+return;
+}
+
+document.getElementById("result").innerHTML="Checking atmosphere...";
+
+try{
+
+let geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}`);
+let geoData = await geoResponse.json();
+
+let lat = geoData.results[0].latitude;
+let lon = geoData.results[0].longitude;
+let place = geoData.results[0].name + ", " + geoData.results[0].country;
+
+let airResponse = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5`);
+let airData = await airResponse.json();
+
+let pm25 = airData.hourly.pm2_5[0];
+
+let condition="";
+let color="";
+let healthTips=[];
+
+if(pm25<=12){
+condition="Good";
+color="good";
+
+healthTips=[
+"Air quality poses little or no health risk.",
+"Outdoor activities are safe for everyone.",
+"Maintain environmental cleanliness to keep pollution low."
+];
+
+}
+
+else if(pm25<=35){
+condition="Moderate";
+color="moderate";
+
+healthTips=[
+"Sensitive individuals may experience mild irritation.",
+"People with asthma should monitor their exposure."
+];
+
+}
+
+else if(pm25<=55){
+condition="Unhealthy for Sensitive Groups";
+color="unhealthy";
+
+healthTips=[
+"Children and elderly may experience breathing discomfort.",
+"People with lung disease should limit outdoor activities."
+];
+
+}
+
+else{
+condition="Unhealthy";
+color="unhealthy";
+
+healthTips=[
+"Air pollution may affect everyone.",
+"Long exposure may lead to lung and heart problems."
+];
+
+}
+
+let tipsHTML="<ul>";
+healthTips.forEach(t=>tipsHTML+="<li>"+t+"</li>");
+tipsHTML+="</ul>";
+
+let stepsHTML=`
+<ol>
+<li>Use public transportation, cycling, or walking instead of private cars.</li>
+<li>Avoid burning trash, plastics, or dry leaves.</li>
+<li>Plant trees and support green spaces in communities.</li>
+<li>Reduce electricity consumption to lower power plant emissions.</li>
+<li>Practice recycling and proper waste segregation.</li>
+<li>Encourage industries to follow environmental regulations.</li>
+<li>Participate in community clean-up drives and environmental programs.</li>
+</ol>
+`;
+
+document.getElementById("result").innerHTML=`
+
+<h2>${place}</h2>
+
+<p><b>PM2.5 Level:</b> ${pm25}</p>
+
+<p class="${color}"><b>Condition:</b> ${condition}</p>
+
+<h3>Health Tips</h3>
+${tipsHTML}
+
+<h3>Steps to Help Reduce Pollution</h3>
+${stepsHTML}
+
+`;
+
+}
+
+catch{
+
+document.getElementById("result").innerHTML="City not found or data unavailable.";
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
